@@ -1,53 +1,74 @@
-from ultralytics import YOLO
 import cv2
 import cvzone
-import math 
+import math
+from ultralytics import YOLO
 
-cap =cv2.VideoCapture("video\\ppe1.mp4")
-cap.set(3, 1280)
-cap.set(4, 720)
-model =YOLO("best.pt")
 
-classnames = ['boots', 'glasses', 'gloves', 'helmet', 'vest']
-mycolor =(0,0,255)
+model = YOLO("best.pt")
 
-while True:
-    success,vid=cap.read()
 
-    result =model(vid,stream=True)
+CLASS_NAMES = ['boots', 'glasses', 'gloves', 'helmet', 'vest']
 
-    for r in result:
-        boxes =r.boxes
-        for box in boxes:
-            x1,y1,x2,y2 = box.xyxy[0]
-            x1,y1,x2,y2 =int(x1),int(y1),int(x2),int(y2)
-            #cv2.rectangle(vid,(x1,y1),(x2,y2),(255,0,255),3)
-            w,h=x2-x1,y2-y1
-            #cvzone.cornerRect(vid,(x1,y1,w,h))
-            conf =math.ceil((box.conf[0]*100))/100
-            cls =int(box.cls[0])
-            currentclass =classnames[cls]
-            print(currentclass)
+
+def process_frame(frame):
+    """
+    Process a single video frame and perform PPE detection.
+    Draws bounding boxes and labels.
+    Throws alert if helmet or vest is missing.
+    """
+    results = model(frame, stream=True)
+
+    detected_items = set()  
+
+    for r in results:
+        for box in r.boxes:
+  
+            x1, y1, x2, y2 = map(int, box.xyxy[0])
+
+
+            conf = math.ceil(box.conf[0] * 100) / 100
+            cls = int(box.cls[0])
+            current_class = CLASS_NAMES[cls]
+
+    
             if conf > 0.5:
-                if currentclass=='boots'or currentclass=='gloves'or currentclass=='helmet':
-                    mycolor =(255,0,0)
-                elif currentclass =='vest' or currentclass=='glasses':
-                    mycolor =(0,255,0)
+                detected_items.add(current_class)
+
+                if current_class in ['boots', 'gloves', 'helmet']:
+                    color = (255, 0, 0)  # Blue
+                elif current_class in ['vest', 'glasses']:
+                    color = (0, 255, 0)  # Green
                 else:
-                    mycolor =(0,0,255)
-                cvzone.putTextRect(vid, f'{classnames[cls]} {conf}',(max(0, x1), max(35, y1)), scale=1, thickness=1,colorB=mycolor,colorT=(255,255,255),colorR=mycolor, offset=5)
-                cv2.rectangle(vid, (x1, y1), (x2, y2), mycolor, 3)
+                    color = (0, 0, 255)  # Red
+
              
-    if not success:
-        print("failed capture...")
-        break
-    cv2.imshow("video",vid)
-    if cv2.waitKey(100) & 0xFF == ord('q'):
-        print("exiting the video capture...")
-        break
+                cvzone.putTextRect(
+                    frame,
+                    f'{current_class} {conf}',
+                    (max(0, x1), max(35, y1)),
+                    scale=1,
+                    thickness=1,
+                    colorB=color,
+                    colorT=(255, 255, 255),
+                    colorR=color,
+                    offset=5
+                )
 
-cap.release()
-cap.destroy
+
+                cv2.rectangle(frame, (x1, y1), (x2, y2), color, 3)
 
 
+    if "helmet" not in detected_items or "vest" not in detected_items:
+        cvzone.putTextRect(
+            frame,
+            "ALERT...",
+            (50, 50),
+            scale=2,
+            thickness=2,
+            colorB=(0, 0, 255),
+            colorT=(255, 255, 255),
+            colorR=(0, 0, 255),
+            offset=10
+        )
 
+    return frame
