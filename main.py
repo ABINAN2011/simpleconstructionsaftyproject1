@@ -1,9 +1,4 @@
-import cv2
-import cvzone
-import math
-from ultralytics import YOLO
-
-
+ 
 model = YOLO("best.pt")
 
 
@@ -38,7 +33,7 @@ def process_frame(frame):
                     color = (255, 0, 0)  # Blue
                 elif current_class in ['vest', 'glasses']:
                     color = (0, 255, 0)  # Green
-                else:
+                else:  
                     color = (0, 0, 255)  # Red
 
              
@@ -72,3 +67,5 @@ def process_frame(frame):
         )
 
     return frame
+
+
